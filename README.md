@@ -1,7 +1,7 @@
 # AutoMorpheBuilder UI
 
 <p align="center">
-  <img src="assets/logo-wordmark.png" alt="AutoMorpheBuilder logo" width="320" />
+  <img src="assets/logo.png" alt="AutoMorpheBuilder logo" width="200" />
 </p>
 
 A static, no-build, no-server UI for configuring your fork of
