@@ -26,6 +26,16 @@ test('opt-ins require a boolean', () => {
   assert.equal(validateConfig({ ...config(), honor_patch_opt_ins: 'false' }).valid, false);
 });
 
+test('Telegram changelog mode accepts summary and full, but rejects other values', () => {
+  for (const mode of ['summary', 'full']) {
+    assert.equal(validateConfig({ ...config(), telegram_changelog: mode }).valid, true);
+  }
+  for (const mode of ['compact', true, null]) {
+    const { errors } = validateConfig({ ...config(), telegram_changelog: mode });
+    assert.ok(errors.some(e => e.path === 'telegram_changelog'));
+  }
+});
+
 test('invalid app settings identify the offending field', () => {
   for (const [field, values] of Object.entries({
     min_sdk: [0, 100, 1.5, '30', null],

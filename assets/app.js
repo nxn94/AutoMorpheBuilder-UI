@@ -250,6 +250,13 @@ const configSchema = {
       default: true,
       description: 'When true, pre_download_apks.sh writes resolved URLs back into download_urls.',
     },
+    telegram_changelog: {
+      type: 'string',
+      enum: ['summary', 'full'],
+      title: 'Telegram changelog',
+      default: 'summary',
+      description: 'One overview with previews, or an overview followed by the full app-specific changelogs. Requires Telegram Actions secrets.',
+    },
     honor_patch_opt_ins: {
       type: 'boolean',
       description: 'Enable patches marked true in patches.json even when the patch list disables them by default.',

@@ -166,6 +166,7 @@
       <li>Use Properties to add optional settings. Omit <code>apkmirror_path</code> to skip APKMirror or enter a <code>publisher/package</code> slug.</li>
       <li><code>min_sdk</code> sets the minimum Android API level for the APK (1–99).</li>
       <li>Turn on <code>honor_patch_opt_ins</code> to enable patches marked true even when disabled by default.</li>
+      <li><code>telegram_changelog</code> controls Telegram notifications: <code>summary</code> sends one overview with previews; <code>full</code> adds the complete app-specific release changelogs in follow-up messages. Configure bot credentials in GitHub Actions secrets, not here.</li>
       <li>In <code>extra_patches</code>, list patch names under each GitHub <code>owner/repo</code>. In <code>patch_options</code>, group settings by patch name for the app’s own source.</li>
       <li><code>preferred_arch</code> must be one of <code>arm64-v8a</code>, <code>armeabi-v7a</code>, <code>x86</code>, <code>x86_64</code>.</li>
       <li><code>cli.branch</code> must be <code>main</code> or <code>dev</code>.</li>

@@ -122,6 +122,10 @@ export function validateConfig(cfg) {
     err(errors, 'auto_update_urls', 'must be a boolean');
   }
 
+  if ('telegram_changelog' in cfg && !['summary', 'full'].includes(cfg.telegram_changelog)) {
+    err(errors, 'telegram_changelog', 'must be "summary" or "full"');
+  }
+
   if ('honor_patch_opt_ins' in cfg && typeof cfg.honor_patch_opt_ins !== 'boolean') {
     err(errors, 'honor_patch_opt_ins', 'must be a boolean');
   }
