@@ -11,7 +11,9 @@
 export const SCHEMA_VERSION = '1.0';
 
 // Regexes copied verbatim from schemas/config.schema.json
-const RE_PKG_ID       = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
+const RE_PKG_ID       = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/;
+const RE_GITHUB       = /^[^/\s:]+\/[^/\s:]+$/;
+const RE_GITLAB       = /^gitlab:[A-Za-z0-9_.][A-Za-z0-9_.+-]*\/[A-Za-z0-9_.][A-Za-z0-9_.+-]*$/;
 const RE_SLUG         = /^[a-z0-9][a-z0-9-]*$/;
 const RE_OWNER_REPO   = /^[^/\s]+\/[^/\s]+$/;
 const RE_BRANCH       = /^[A-Za-z0-9._/-]+$/;
@@ -24,22 +26,63 @@ const CLI_BRANCH_ENUM = ['main', 'dev'];
 
 function err(errors, path, message) { errors.push({ path, message }); }
 
+const isMap = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const isSource = repo => typeof repo === 'string' && (RE_GITHUB.test(repo) || RE_GITLAB.test(repo));
+
+function validateOptions(options, path, errors) {
+  if (!isMap(options)) return err(errors, path, 'must be an object keyed by patch name');
+  const seen = new Set();
+  for (const [patch, settings] of Object.entries(options)) {
+    const key = patch.toLowerCase();
+    if (!patch || patch.includes('\0') || seen.has(key)) {
+      err(errors, path, 'patch names must be non-empty, contain no NUL and be unique ignoring case');
+    }
+    seen.add(key);
+    if (!isMap(settings) || !Object.keys(settings).length) {
+      err(errors, path + '.' + patch, 'expected a non-empty object of settings');
+      continue;
+    }
+    for (const [name, value] of Object.entries(settings)) {
+      const location = [path, patch, name].join('.');
+      if (!/^[^\s=\0]+$/.test(name)) err(errors, location, 'invalid option key');
+      const valid = typeof value === 'boolean' ||
+        (typeof value === 'string' && !value.includes('\0')) ||
+        Number.isSafeInteger(value) ||
+        (typeof value === 'number' && /^-?\d+\.\d+$/.test(String(value)));
+      if (!valid) err(errors, location, 'expected text without NUL, a boolean, a safe integer or a plain decimal');
+    }
+  }
+}
+
 // Validate a single app entry. `path` is the dotted JSON path for error reporting.
 export function validateApp(app, path, errors) {
   if (typeof app !== 'object' || app === null || Array.isArray(app)) {
     err(errors, path, 'must be an object');
     return;
   }
-  const required = ['name', 'repo', 'branch', 'apkmirror_path'];
+  const required = ['name', 'repo', 'branch'];
   for (const k of required) {
     if (!(k in app)) err(errors, `${path}.${k}`, 'required');
   }
   if ('name' in app && !RE_SLUG.test(String(app.name))) {
     err(errors, `${path}.name`, `must match ${RE_SLUG} (lowercase letters/digits/hyphens)`);
   }
-  for (const k of ['repo', 'apkmirror_path']) {
-    if (k in app && !RE_OWNER_REPO.test(String(app[k]))) {
-      err(errors, `${path}.${k}`, `must be "owner/slug" with no whitespace`);
+  if ('repo' in app && !isSource(app.repo)) err(errors, path + '.repo', 'expected owner/repo or gitlab:owner/project');
+  if ('apkmirror_path' in app && !RE_OWNER_REPO.test(app.apkmirror_path)) {
+    err(errors, path + '.apkmirror_path', 'expected publisher/package');
+  }
+  if ('min_sdk' in app && (!Number.isInteger(app.min_sdk) || app.min_sdk < 1 || app.min_sdk > 99)) {
+    err(errors, path + '.min_sdk', 'must be an integer from 1 to 99');
+  }
+  if ('patch_options' in app) validateOptions(app.patch_options, path + '.patch_options', errors);
+  if ('extra_patches' in app) {
+    const field = path + '.extra_patches';
+    if (!isMap(app.extra_patches)) err(errors, field, 'expected an object keyed by GitHub owner/repo');
+    else for (const [source, names] of Object.entries(app.extra_patches)) {
+      if (!RE_GITHUB.test(source)) err(errors, field, 'only GitHub owner/repo sources are supported');
+      if (!Array.isArray(names) || !names.length || names.some(n => typeof n !== 'string' || !n)) {
+        err(errors, field + '.' + source, 'expected a non-empty list of patch names');
+      }
     }
   }
   if ('branch' in app && !RE_BRANCH.test(String(app.branch))) {
@@ -77,6 +120,10 @@ export function validateConfig(cfg) {
 
   if ('auto_update_urls' in cfg && typeof cfg.auto_update_urls !== 'boolean') {
     err(errors, 'auto_update_urls', 'must be a boolean');
+  }
+
+  if ('honor_patch_opt_ins' in cfg && typeof cfg.honor_patch_opt_ins !== 'boolean') {
+    err(errors, 'honor_patch_opt_ins', 'must be a boolean');
   }
 
   if (!('patch_repos' in cfg)) {
@@ -162,8 +209,8 @@ export function validatePatches(p) {
     return { valid: false, errors };
   }
   for (const repoSlug of Object.keys(p)) {
-    if (!RE_OWNER_REPO.test(repoSlug)) {
-      err(errors, repoSlug, `top-level key must be "owner/repo"`);
+    if (!isSource(repoSlug)) {
+      err(errors, repoSlug, 'expected owner/repo or gitlab:owner/project');
     }
     const apps = p[repoSlug];
     if (typeof apps !== 'object' || apps === null || Array.isArray(apps)) {

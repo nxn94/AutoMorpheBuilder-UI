@@ -131,7 +131,11 @@ function showAlert(container, kind, msg, items = null) {
   container.innerHTML = '';
   const box = document.createElement('div');
   box.className = `alert ${kind}`;
-  box.innerHTML = `<strong>${msg}</strong>` + (items ? `<ul>${items.map(i => `<li>${i}</li>`).join('')}</ul>` : '');
+  box.appendChild(document.createElement('strong')).textContent = msg;
+  if (items) {
+    const list = box.appendChild(document.createElement('ul'));
+    for (const item of items) list.appendChild(document.createElement('li')).textContent = item;
+  }
   container.appendChild(box);
 }
 function clearAlert(container) { container.innerHTML = ''; }
@@ -246,6 +250,10 @@ const configSchema = {
       default: true,
       description: 'When true, pre_download_apks.sh writes resolved URLs back into download_urls.',
     },
+    honor_patch_opt_ins: {
+      type: 'boolean',
+      description: 'Enable patches marked true in patches.json even when the patch list disables them by default.',
+    },
     patch_repos: {
       type: 'object',
       format: 'table', // JSONEditor's table format renders dynamic keys as a table
@@ -255,12 +263,31 @@ const configSchema = {
         type: 'object',
         title: 'App',
         additionalProperties: false,
-        required: ['name', 'repo', 'branch', 'apkmirror_path'],
+        required: ['name', 'repo', 'branch'],
         properties: {
           name:               { type: 'string', pattern: '^[a-z0-9][a-z0-9-]*$', description: 'Release-name slug (lowercase, hyphens). Used in release tags.' },
-          repo:               { type: 'string', pattern: '^[^/\\s]+/[^/\\s]+$',       description: 'owner/repo of the patch repo on GitHub. Use "gitlab:owner/project" to build from a GitLab patch source.' },
+          repo:               { type: 'string', pattern: '^(gitlab:)?[^/\\s:]+/[^/\\s]+$', description: 'GitHub owner/repo or gitlab:owner/project.' },
           branch:             { type: 'string', pattern: '^[A-Za-z0-9._/-]+$',        description: 'Branch of the patch repo.' },
-          apkmirror_path:     { type: 'string', pattern: '^[^/\\s]+/[^/\\s]+$',       description: 'APKMirror publisher/package slug.' },
+          apkmirror_path:     { type: 'string', pattern: '^[^/\\s]+/[^/\\s]+$',       description: 'Optional publisher/package slug. Omit to skip APKMirror.' },
+          min_sdk: {
+            type: 'integer', minimum: 1, maximum: 99,
+            description: 'Minimum Android API level required of the downloaded APK.',
+          },
+          extra_patches: {
+            type: 'object',
+            description: 'Add a GitHub owner/repo property for each extra source and list the patches to apply.',
+            additionalProperties: {
+              type: 'array', minItems: 1, items: { type: 'string', minLength: 1 },
+            },
+          },
+          patch_options: {
+            type: 'object',
+            description: 'Add a property per patch name, then set its options by key.',
+            additionalProperties: {
+              type: 'object', minProperties: 1,
+              additionalProperties: { oneOf: [{ type: 'string' }, { type: 'boolean' }, { type: 'number' }] },
+            },
+          },
           pin_version:        { type: 'string', pattern: '^\\d+(\\.\\d+)+$',          description: 'Optional. Pin a specific APK version (e.g. "20.44.38").' },
           pin_patch_tag:      { type: 'string', pattern: '^v?\\d+(\\.\\d+)+([-.+][\\w.-]+)?$', description: 'Optional. Pin a patch tag (e.g. "v1.18.3").' },
           display_name:       { type: 'string', minLength: 1,                       description: 'Optional human-readable name for README/Obtainium.' },
@@ -302,7 +329,8 @@ function buildConfigEditor(value) {
     iconlib: 'null',
     object_layout: 'normal',
     show_errors: 'always',
-    required_by_default: true,
+    required_by_default: false,
+    display_required_only: true,
     // no_additional_properties: true breaks JSONEditor's rendering of
     // patch_repos, which has dynamic keys (Android package ids) via the
     // schema's `additionalProperties: { ... }` clause. JSONEditor treats
@@ -360,7 +388,7 @@ function runConfigValidationWith(val) {
   const result = validateConfig(val);
   if (!result.valid) {
     showAlert($('#config-warnings'), 'error', 'Config has validation errors:',
-      result.errors.map(e => `<code>${e.path}</code>: ${e.message}`));
+      result.errors.map(e => `${e.path}: ${e.message}`));
   } else {
     clearAlert($('#config-warnings'));
   }

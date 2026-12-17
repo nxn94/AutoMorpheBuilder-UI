@@ -29,11 +29,11 @@ build pipeline it configures. Keeping them apart means:
   for the schema-driven `config.json` editor.
 - A 200-line custom editor for `patches.json` (3-level structure, wants
   checkboxes, not generic JSON).
-- A 200-line hand-rolled validator that mirrors the rules in
+- A hand-rolled validator that mirrors the rules in
   [`schemas/config.schema.json`](https://github.com/nxn94/AutoMorpheBuilder/blob/dev/schemas/config.schema.json)
   and the semantic checks in
   [`.github/scripts/validate-config.js`](https://github.com/nxn94/AutoMorpheBuilder/blob/dev/.github/scripts/validate-config.js).
-  No ajv dependency — keeps the page under 600 KB total.
+  Run the validation tests with `node --test` on Node.js 24.
 
 ## Layout
 

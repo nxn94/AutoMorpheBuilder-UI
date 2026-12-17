@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { validateConfig, validatePatches } from '../assets/validate.js';
+
+function config(app = {}) {
+  return {
+    cli: { repo: 'MorpheApp/morphe-desktop', branch: 'main' },
+    honor_patch_opt_ins: true,
+    patch_repos: {
+      'org.Example.app': { name: 'sample', repo: 'gitlab:group/project', branch: 'main', ...app },
+    },
+  };
+}
+
+test('Builder settings work without APKMirror and with mixed-case package IDs', () => {
+  const result = validateConfig(config({
+    min_sdk: 30,
+    extra_patches: { 'owner/repo': ['Another patch'] },
+    patch_options: { Theme: { color: 'blue', size: 2.5, dark: false, count: 0 } },
+  }));
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(validatePatches({ 'gitlab:group/project': { 'org.Example.app': { Theme: true } } }).errors, []);
+});
+
+test('opt-ins require a boolean', () => {
+  assert.equal(validateConfig({ ...config(), honor_patch_opt_ins: 'false' }).valid, false);
+});
+
+test('invalid app settings identify the offending field', () => {
+  for (const [field, values] of Object.entries({
+    min_sdk: [0, 100, 1.5, '30', null],
+    apkmirror_path: [''],
+    repo: ['gitlab:group/sub/project', 'other:group/project'],
+    extra_patches: [[], { 'gitlab:g/p': ['A'] }, { 'g/p': [] }, { 'g/p': [''] }],
+    patch_options: [
+      null, { A: {} }, { A: { x: 1 }, a: { x: 2 } }, { A: { 'x=y': true } },
+      { A: { x: ['a'] } }, { A: { x: 2 ** 53 } }, { A: { x: 'a\0b' } },
+    ],
+  })) {
+    for (const value of values) {
+      const { errors } = validateConfig(config({ [field]: value }));
+      assert.ok(errors.some(e => e.path.startsWith('patch_repos.org.Example.app.' + field)), JSON.stringify(value));
+    }
+  }
+});
