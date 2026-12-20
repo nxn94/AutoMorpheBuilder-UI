@@ -168,7 +168,7 @@
       <li>Turn on <code>honor_patch_opt_ins</code> to enable patches marked true even when disabled by default.</li>
       <li><code>telegram_changelog</code> controls Telegram notifications: <code>summary</code> sends one overview with previews; <code>full</code> adds the complete app-specific release changelogs in follow-up messages. Configure bot credentials in GitHub Actions secrets, not here.</li>
       <li>In <code>extra_patches</code>, list patch names under each GitHub <code>owner/repo</code>. In <code>patch_options</code>, group settings by patch name for the app’s own source.</li>
-      <li>Use <code>additional_patch_repos</code> instead of <code>extra_patches</code> to manage whole bundles in <code>patches.json</code> and check APK compatibility across them.</li>
+      <li>Use <code>additional_patch_repos</code> instead of <code>extra_patches</code> to manage whole bundles. Choose <strong>Repo and branch</strong> to set a release channel per source, or use a bare repo for <code>main</code>.</li>
       <li><code>preferred_arch</code> must be one of <code>arm64-v8a</code>, <code>armeabi-v7a</code>, <code>x86</code>, <code>x86_64</code>.</li>
       <li><code>cli.branch</code> must be <code>main</code> or <code>dev</code>.</li>
       <li><code>pin_version</code> and <code>pin_patch_tag</code> are optional; if present, they must match the documented patterns.</li>

@@ -78,10 +78,14 @@ export function validateApp(app, path, errors) {
   if ('additional_patch_repos' in app) {
     const field = path + '.additional_patch_repos';
     const sources = app.additional_patch_repos;
-    if (!Array.isArray(sources) || !sources.length || sources.some(source => !isSource(source))) {
-      err(errors, field, 'expected a non-empty list of owner/repo or gitlab:owner/project sources');
+    if (!Array.isArray(sources) || !sources.length || sources.some(source => !(isSource(source) || (
+      isMap(source) && isSource(source.repo) && typeof source.branch === 'string' && RE_BRANCH.test(source.branch)
+      && Object.keys(source).every(key => key === 'repo' || key === 'branch')
+    )))) {
+      err(errors, field, 'expected a non-empty list of repo slugs or { repo, branch } entries');
     } else {
-      const repos = [app.repo, ...sources].map(repo => String(repo).toLowerCase());
+      const repos = [app.repo, ...sources.map(source => typeof source === 'string' ? source : source.repo)]
+        .map(repo => String(repo).toLowerCase());
       if (new Set(repos).size !== repos.length) err(errors, field, 'repositories must be distinct from each other and the primary source');
     }
     if ('extra_patches' in app) err(errors, field, 'do not combine with extra_patches');

@@ -282,8 +282,17 @@ const configSchema = {
           },
           additional_patch_repos: {
             type: 'array', minItems: 1, uniqueItems: true,
-            description: 'Additional bundles to manage in patches.json and include in APK compatibility checks. Do not combine with extra_patches.',
-            items: { type: 'string', pattern: '^(gitlab:)?[^/\\s:]+/[^/\\s]+$' },
+            description: 'Additional bundles. Set the release channel per source, or use a bare repo for main. Do not combine with extra_patches.',
+            items: { oneOf: [
+              {
+                title: 'Repo and branch', type: 'object', additionalProperties: false, required: ['repo', 'branch'],
+                properties: {
+                  repo: { type: 'string', pattern: '^(gitlab:)?[^/\\s:]+/[^/\\s]+$' },
+                  branch: { type: 'string', pattern: '^[A-Za-z0-9._/-]+$', default: 'main' },
+                },
+              },
+              { title: 'Repo only (main)', type: 'string', pattern: '^(gitlab:)?[^/\\s:]+/[^/\\s]+$' },
+            ] },
           },
           extra_patches: {
             type: 'object',
