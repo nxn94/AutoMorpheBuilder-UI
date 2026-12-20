@@ -11,6 +11,20 @@ then downloads the changed files for you to commit back to your fork.
 
 Hosted at <https://nxn94.github.io/AutoMorpheBuilder-UI/> via GitHub Pages.
 
+## Configure multiple patch repositories
+
+In the **Config** editor, keep the app's primary repo and branch and add sources
+under `additional_patch_repos`. Use GitHub
+`owner/repo` or GitLab `gitlab:owner/project`; don't combine this list with
+`extra_patches` for the same app. Download the edited `config.json` and commit it
+to your fork's `main` branch.
+
+After **Update patches.json from upstream repos** finishes, load the refreshed
+`patches.json` in the **Patches** editor. Toggles are grouped by repo and app, so
+the same patch name can have different settings in different repos. The builder,
+not the editor, checks that the enabled patches share an APK version. See the
+[builder configuration reference](https://github.com/nxn94/AutoMorpheBuilder/blob/dev/docs/configuration.md#additional_patch_repos-optional).
+
 ## Why a separate repo?
 
 This UI has a different audience, lifecycle, and dependency footprint than the
