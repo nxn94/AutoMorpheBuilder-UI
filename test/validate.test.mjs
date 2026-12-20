@@ -22,6 +22,17 @@ test('Builder settings work without APKMirror and with mixed-case package IDs', 
   assert.deepEqual(validatePatches({ 'gitlab:group/project': { 'org.Example.app': { Theme: true } } }).errors, []);
 });
 
+test('managed bundles accept both forges but reject duplicates and named extras', () => {
+  const additional_patch_repos = ['owner/patches', 'gitlab:other/project'];
+  assert.deepEqual(validateConfig(config({ additional_patch_repos })).errors, []);
+  for (const app of [
+    { additional_patch_repos: [] },
+    { additional_patch_repos: ['gitlab:GROUP/project'] },
+    { additional_patch_repos: ['owner/patches', 'Owner/Patches'] },
+    { additional_patch_repos, extra_patches: { 'owner/repo': ['A'] } },
+  ]) assert.equal(validateConfig(config(app)).valid, false);
+});
+
 test('opt-ins require a boolean', () => {
   assert.equal(validateConfig({ ...config(), honor_patch_opt_ins: 'false' }).valid, false);
 });

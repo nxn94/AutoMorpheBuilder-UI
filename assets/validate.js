@@ -75,6 +75,17 @@ export function validateApp(app, path, errors) {
     err(errors, path + '.min_sdk', 'must be an integer from 1 to 99');
   }
   if ('patch_options' in app) validateOptions(app.patch_options, path + '.patch_options', errors);
+  if ('additional_patch_repos' in app) {
+    const field = path + '.additional_patch_repos';
+    const sources = app.additional_patch_repos;
+    if (!Array.isArray(sources) || !sources.length || sources.some(source => !isSource(source))) {
+      err(errors, field, 'expected a non-empty list of owner/repo or gitlab:owner/project sources');
+    } else {
+      const repos = [app.repo, ...sources].map(repo => String(repo).toLowerCase());
+      if (new Set(repos).size !== repos.length) err(errors, field, 'repositories must be distinct from each other and the primary source');
+    }
+    if ('extra_patches' in app) err(errors, field, 'do not combine with extra_patches');
+  }
   if ('extra_patches' in app) {
     const field = path + '.extra_patches';
     if (!isMap(app.extra_patches)) err(errors, field, 'expected an object keyed by GitHub owner/repo');

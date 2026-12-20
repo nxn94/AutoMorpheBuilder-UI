@@ -280,6 +280,11 @@ const configSchema = {
             type: 'integer', minimum: 1, maximum: 99,
             description: 'Minimum Android API level required of the downloaded APK.',
           },
+          additional_patch_repos: {
+            type: 'array', minItems: 1, uniqueItems: true,
+            description: 'Additional bundles to manage in patches.json and include in APK compatibility checks. Do not combine with extra_patches.',
+            items: { type: 'string', pattern: '^(gitlab:)?[^/\\s:]+/[^/\\s]+$' },
+          },
           extra_patches: {
             type: 'object',
             description: 'Add a GitHub owner/repo property for each extra source and list the patches to apply.',
