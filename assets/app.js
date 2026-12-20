@@ -3,7 +3,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { PatchesEditor } from './patches-editor.js';
-import { validateConfig } from './validate.js';
+import { validateConfig, PATCH_SOURCE, PATCH_SOURCE_FORMAT } from './validate.js';
 
 // ─── Tabs ───────────────────────────────────────────────────────────────────
 document.querySelectorAll('.tab').forEach(tabBtn => {
@@ -250,6 +250,13 @@ const configSchema = {
       default: true,
       description: 'When true, pre_download_apks.sh writes resolved URLs back into download_urls.',
     },
+    telegram_changelog: {
+      type: 'string',
+      enum: ['summary', 'full'],
+      title: 'Telegram changelog',
+      default: 'summary',
+      description: 'One overview with previews, or an overview followed by the full app-specific changelogs. Requires Telegram Actions secrets.',
+    },
     honor_patch_opt_ins: {
       type: 'boolean',
       description: 'Enable patches marked true in patches.json even when the patch list disables them by default.',
@@ -266,16 +273,30 @@ const configSchema = {
         required: ['name', 'repo', 'branch'],
         properties: {
           name:               { type: 'string', pattern: '^[a-z0-9][a-z0-9-]*$', description: 'Release-name slug (lowercase, hyphens). Used in release tags.' },
-          repo:               { type: 'string', pattern: '^(gitlab:)?[^/\\s:]+/[^/\\s]+$', description: 'GitHub owner/repo or gitlab:owner/project.' },
-          branch:             { type: 'string', pattern: '^[A-Za-z0-9._/-]+$',        description: 'Branch of the patch repo.' },
+          repo:               { type: 'string', pattern: PATCH_SOURCE.source, description: `${PATCH_SOURCE_FORMAT}.` },
+          branch:             { type: 'string', pattern: '^[A-Za-z0-9._/-]+$',        description: 'Release channel: main prefers stable, dev prefers prereleases.' },
           apkmirror_path:     { type: 'string', pattern: '^[^/\\s]+/[^/\\s]+$',       description: 'Optional publisher/package slug. Omit to skip APKMirror.' },
           min_sdk: {
             type: 'integer', minimum: 1, maximum: 99,
             description: 'Minimum Android API level required of the downloaded APK.',
           },
+          additional_patch_repos: {
+            type: 'array', minItems: 1, uniqueItems: true,
+            description: 'Additional bundles. Set the release channel per source, or use a bare repo for main. Do not combine with extra_patches.',
+            items: { oneOf: [
+              {
+                title: 'Repo and branch', type: 'object', additionalProperties: false, required: ['repo', 'branch'],
+                properties: {
+                  repo: { type: 'string', pattern: PATCH_SOURCE.source },
+                  branch: { type: 'string', pattern: '^[A-Za-z0-9._/-]+$', default: 'main' },
+                },
+              },
+              { title: 'Repo only (main)', type: 'string', pattern: PATCH_SOURCE.source },
+            ] },
+          },
           extra_patches: {
             type: 'object',
-            description: 'Add a GitHub owner/repo property for each extra source and list the patches to apply.',
+            description: `Add a property per patch source (${PATCH_SOURCE_FORMAT}) and list the patches to apply.`,
             additionalProperties: {
               type: 'array', minItems: 1, items: { type: 'string', minLength: 1 },
             },

@@ -148,9 +148,9 @@
     </ol>
 
     <p class="muted small">
-      Patch sources can be hosted on GitHub (<code>owner/slug</code>) or GitLab
-      (<code>gitlab:owner/slug</code>). The <code>repo</code> field accepts both — GitLab support was
-      added to the builder in <a href="https://github.com/nxn94/AutoMorpheBuilder/pull/102" target="_blank" rel="noopener">#102</a>.
+      Patch sources can be hosted on GitHub (<code>owner/repo</code>), GitLab.com
+      (<code>gitlab:group/project</code> or <code>gitlab:group/subgroup/project</code>), or Codeberg
+      (<code>codeberg:owner/repo</code>). Use the same ID in the primary and additional source fields.
     </p>
 
     <h3>What the validator checks</h3>
@@ -162,11 +162,13 @@
     <ul>
       <li>Package IDs may use uppercase and lowercase letters. Each dot-separated part must start with a letter and may also contain digits or underscores.</li>
       <li><code>name</code> must match <code>^[a-z0-9][a-z0-9-]*$</code>.</li>
-      <li><code>repo</code> is <code>owner/slug</code> for GitHub, or <code>gitlab:owner/slug</code> to build from a GitLab patch source.</li>
+      <li>Use <code>main</code> to prefer stable releases or <code>dev</code> to prefer prereleases.</li>
       <li>Use Properties to add optional settings. Omit <code>apkmirror_path</code> to skip APKMirror or enter a <code>publisher/package</code> slug.</li>
       <li><code>min_sdk</code> sets the minimum Android API level for the APK (1–99).</li>
       <li>Turn on <code>honor_patch_opt_ins</code> to enable patches marked true even when disabled by default.</li>
+      <li><code>telegram_changelog</code> controls Telegram notifications: <code>summary</code> sends one overview with previews; <code>full</code> adds the complete app-specific release changelogs in follow-up messages. Configure bot credentials in GitHub Actions secrets, not here.</li>
       <li>In <code>extra_patches</code>, list patch names under each GitHub <code>owner/repo</code>. In <code>patch_options</code>, group settings by patch name for the app’s own source.</li>
+      <li>Use <code>additional_patch_repos</code> instead of <code>extra_patches</code> to manage whole bundles. Choose <strong>Repo and branch</strong> to set a release channel per source, or use a bare repo for <code>main</code>.</li>
       <li><code>preferred_arch</code> must be one of <code>arm64-v8a</code>, <code>armeabi-v7a</code>, <code>x86</code>, <code>x86_64</code>.</li>
       <li><code>cli.branch</code> must be <code>main</code> or <code>dev</code>.</li>
       <li><code>pin_version</code> and <code>pin_patch_tag</code> are optional; if present, they must match the documented patterns.</li>

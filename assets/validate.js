@@ -12,8 +12,8 @@ export const SCHEMA_VERSION = '1.0';
 
 // Regexes copied verbatim from schemas/config.schema.json
 const RE_PKG_ID       = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/;
-const RE_GITHUB       = /^[^/\s:]+\/[^/\s:]+$/;
-const RE_GITLAB       = /^gitlab:[A-Za-z0-9_.][A-Za-z0-9_.+-]*\/[A-Za-z0-9_.][A-Za-z0-9_.+-]*$/;
+export const PATCH_SOURCE = /^(?:(?:codeberg:)?[A-Za-z0-9_][A-Za-z0-9_.+-]*\/[A-Za-z0-9_][A-Za-z0-9_.+-]*|gitlab:[A-Za-z0-9_][A-Za-z0-9_.+-]*(?:\/[A-Za-z0-9_][A-Za-z0-9_.+-]*)+)$/;
+export const PATCH_SOURCE_FORMAT = 'GitHub owner/repo, GitLab gitlab:group[/subgroup]/project, or Codeberg codeberg:owner/repo';
 const RE_SLUG         = /^[a-z0-9][a-z0-9-]*$/;
 const RE_OWNER_REPO   = /^[^/\s]+\/[^/\s]+$/;
 const RE_BRANCH       = /^[A-Za-z0-9._/-]+$/;
@@ -27,7 +27,7 @@ const CLI_BRANCH_ENUM = ['main', 'dev'];
 function err(errors, path, message) { errors.push({ path, message }); }
 
 const isMap = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-const isSource = repo => typeof repo === 'string' && (RE_GITHUB.test(repo) || RE_GITLAB.test(repo));
+const isSource = repo => typeof repo === 'string' && PATCH_SOURCE.test(repo);
 
 function validateOptions(options, path, errors) {
   if (!isMap(options)) return err(errors, path, 'must be an object keyed by patch name');
@@ -67,7 +67,7 @@ export function validateApp(app, path, errors) {
   if ('name' in app && !RE_SLUG.test(String(app.name))) {
     err(errors, `${path}.name`, `must match ${RE_SLUG} (lowercase letters/digits/hyphens)`);
   }
-  if ('repo' in app && !isSource(app.repo)) err(errors, path + '.repo', 'expected owner/repo or gitlab:owner/project');
+  if ('repo' in app && !isSource(app.repo)) err(errors, path + '.repo', `expected ${PATCH_SOURCE_FORMAT}`);
   if ('apkmirror_path' in app && !RE_OWNER_REPO.test(app.apkmirror_path)) {
     err(errors, path + '.apkmirror_path', 'expected publisher/package');
   }
@@ -75,11 +75,26 @@ export function validateApp(app, path, errors) {
     err(errors, path + '.min_sdk', 'must be an integer from 1 to 99');
   }
   if ('patch_options' in app) validateOptions(app.patch_options, path + '.patch_options', errors);
+  if ('additional_patch_repos' in app) {
+    const field = path + '.additional_patch_repos';
+    const sources = app.additional_patch_repos;
+    if (!Array.isArray(sources) || !sources.length || sources.some(source => !(isSource(source) || (
+      isMap(source) && isSource(source.repo) && typeof source.branch === 'string' && RE_BRANCH.test(source.branch)
+      && Object.keys(source).every(key => key === 'repo' || key === 'branch')
+    )))) {
+      err(errors, field, 'expected a non-empty list of repo slugs or { repo, branch } entries');
+    } else {
+      const repos = [app.repo, ...sources.map(source => typeof source === 'string' ? source : source.repo)]
+        .map(repo => String(repo).toLowerCase());
+      if (new Set(repos).size !== repos.length) err(errors, field, 'repositories must be distinct from each other and the primary source');
+    }
+    if ('extra_patches' in app) err(errors, field, 'do not combine with extra_patches');
+  }
   if ('extra_patches' in app) {
     const field = path + '.extra_patches';
-    if (!isMap(app.extra_patches)) err(errors, field, 'expected an object keyed by GitHub owner/repo');
+    if (!isMap(app.extra_patches)) err(errors, field, 'expected an object keyed by patch source');
     else for (const [source, names] of Object.entries(app.extra_patches)) {
-      if (!RE_GITHUB.test(source)) err(errors, field, 'only GitHub owner/repo sources are supported');
+      if (!isSource(source)) err(errors, field, `expected ${PATCH_SOURCE_FORMAT}`);
       if (!Array.isArray(names) || !names.length || names.some(n => typeof n !== 'string' || !n)) {
         err(errors, field + '.' + source, 'expected a non-empty list of patch names');
       }
@@ -120,6 +135,10 @@ export function validateConfig(cfg) {
 
   if ('auto_update_urls' in cfg && typeof cfg.auto_update_urls !== 'boolean') {
     err(errors, 'auto_update_urls', 'must be a boolean');
+  }
+
+  if ('telegram_changelog' in cfg && !['summary', 'full'].includes(cfg.telegram_changelog)) {
+    err(errors, 'telegram_changelog', 'must be "summary" or "full"');
   }
 
   if ('honor_patch_opt_ins' in cfg && typeof cfg.honor_patch_opt_ins !== 'boolean') {
@@ -210,7 +229,7 @@ export function validatePatches(p) {
   }
   for (const repoSlug of Object.keys(p)) {
     if (!isSource(repoSlug)) {
-      err(errors, repoSlug, 'expected owner/repo or gitlab:owner/project');
+      err(errors, repoSlug, `expected ${PATCH_SOURCE_FORMAT}`);
     }
     const apps = p[repoSlug];
     if (typeof apps !== 'object' || apps === null || Array.isArray(apps)) {
