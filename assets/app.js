@@ -3,7 +3,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { PatchesEditor } from './patches-editor.js';
-import { validateConfig } from './validate.js';
+import { validateConfig, PATCH_SOURCE, PATCH_SOURCE_FORMAT } from './validate.js';
 
 // ─── Tabs ───────────────────────────────────────────────────────────────────
 document.querySelectorAll('.tab').forEach(tabBtn => {
@@ -273,8 +273,8 @@ const configSchema = {
         required: ['name', 'repo', 'branch'],
         properties: {
           name:               { type: 'string', pattern: '^[a-z0-9][a-z0-9-]*$', description: 'Release-name slug (lowercase, hyphens). Used in release tags.' },
-          repo:               { type: 'string', pattern: '^(gitlab:)?[^/\\s:]+/[^/\\s]+$', description: 'GitHub owner/repo or gitlab:owner/project.' },
-          branch:             { type: 'string', pattern: '^[A-Za-z0-9._/-]+$',        description: 'Branch of the patch repo.' },
+          repo:               { type: 'string', pattern: PATCH_SOURCE.source, description: `${PATCH_SOURCE_FORMAT}.` },
+          branch:             { type: 'string', pattern: '^[A-Za-z0-9._/-]+$',        description: 'Release channel: main prefers stable, dev prefers prereleases.' },
           apkmirror_path:     { type: 'string', pattern: '^[^/\\s]+/[^/\\s]+$',       description: 'Optional publisher/package slug. Omit to skip APKMirror.' },
           min_sdk: {
             type: 'integer', minimum: 1, maximum: 99,
@@ -287,16 +287,16 @@ const configSchema = {
               {
                 title: 'Repo and branch', type: 'object', additionalProperties: false, required: ['repo', 'branch'],
                 properties: {
-                  repo: { type: 'string', pattern: '^(gitlab:)?[^/\\s:]+/[^/\\s]+$' },
+                  repo: { type: 'string', pattern: PATCH_SOURCE.source },
                   branch: { type: 'string', pattern: '^[A-Za-z0-9._/-]+$', default: 'main' },
                 },
               },
-              { title: 'Repo only (main)', type: 'string', pattern: '^(gitlab:)?[^/\\s:]+/[^/\\s]+$' },
+              { title: 'Repo only (main)', type: 'string', pattern: PATCH_SOURCE.source },
             ] },
           },
           extra_patches: {
             type: 'object',
-            description: 'Add a GitHub owner/repo property for each extra source and list the patches to apply.',
+            description: `Add a property per patch source (${PATCH_SOURCE_FORMAT}) and list the patches to apply.`,
             additionalProperties: {
               type: 'array', minItems: 1, items: { type: 'string', minLength: 1 },
             },

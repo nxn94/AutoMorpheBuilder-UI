@@ -15,7 +15,8 @@ Hosted at <https://nxn94.github.io/AutoMorpheBuilder-UI/> via GitHub Pages.
 
 In the **Config** editor, keep the app's primary repo and branch and add sources
 under `additional_patch_repos`. Use GitHub
-`owner/repo` or GitLab `gitlab:owner/project`. Choose **Repo and branch** to set a
+`owner/repo`, GitLab `gitlab:group/project` (subgroups allowed), or Codeberg
+`codeberg:owner/repo`. Choose **Repo and branch** to set a
 release channel for an individual source (`main` prefers stable, `dev` prefers
 prereleases); an existing bare repo still uses `main`. Don't combine this list
 with `extra_patches` for the same app. Download the edited `config.json` and
