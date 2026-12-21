@@ -28,6 +28,12 @@ the same patch name can have different settings in different repos. The builder,
 not the editor, checks that the enabled patches share an APK version. See the
 [builder configuration reference](https://github.com/nxn94/AutoMorpheBuilder/blob/dev/docs/configuration.md#additional_patch_repos-optional).
 
+To install stable and dev side by side instead of combining bundles, create two
+**Config** entries keyed by their different installed package IDs. Set **Original
+package ID (variants)** to the same stock package on both and choose a different
+branch and release name for each. Set the APK's actual package ID using a patch
+such as `Clone app`. See the [complete stable/dev example](https://github.com/nxn94/AutoMorpheBuilder/blob/dev/docs/configuration.md#example-stable-and-dev-youtube-side-by-side).
+
 ## Why a separate repo?
 
 This UI has a different audience, lifecycle, and dependency footprint than the

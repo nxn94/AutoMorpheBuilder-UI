@@ -265,7 +265,7 @@ const configSchema = {
       type: 'object',
       format: 'table', // JSONEditor's table format renders dynamic keys as a table
       title: 'Apps to build (keyed by Android package id)',
-      description: 'One entry per app. Each key must be a valid Android package id like com.google.android.youtube.',
+      description: 'One entry per build. For variants, use the installed package ID as the key and set source_package to the original app ID.',
       additionalProperties: {
         type: 'object',
         title: 'App',
@@ -273,6 +273,7 @@ const configSchema = {
         required: ['name', 'repo', 'branch'],
         properties: {
           name:               { type: 'string', pattern: '^[a-z0-9][a-z0-9-]*$', description: 'Release-name slug (lowercase, hyphens). Used in release tags.' },
+          source_package:     { type: 'string', pattern: '^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$', title: 'Original package ID (variants)', description: 'Optional: ID of the stock APK. The patched APK must install as this build entry’s key.' },
           repo:               { type: 'string', pattern: PATCH_SOURCE.source, description: `${PATCH_SOURCE_FORMAT}.` },
           branch:             { type: 'string', pattern: '^[A-Za-z0-9._/-]+$',        description: 'Release channel: main prefers stable, dev prefers prereleases.' },
           apkmirror_path:     { type: 'string', pattern: '^[^/\\s]+/[^/\\s]+$',       description: 'Optional publisher/package slug. Omit to skip APKMirror.' },

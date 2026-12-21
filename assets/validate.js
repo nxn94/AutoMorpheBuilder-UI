@@ -68,6 +68,12 @@ export function validateApp(app, path, errors) {
     err(errors, `${path}.name`, `must match ${RE_SLUG} (lowercase letters/digits/hyphens)`);
   }
   if ('repo' in app && !isSource(app.repo)) err(errors, path + '.repo', `expected ${PATCH_SOURCE_FORMAT}`);
+  if ('source_package' in app && (typeof app.source_package !== 'string' || !RE_PKG_ID.test(app.source_package))) {
+    err(errors, path + '.source_package', 'expected a valid original Android package ID');
+  }
+  if ('source_package' in app && /-v[0-9]/.test(app.name)) {
+    err(errors, path + '.name', 'cannot contain -v followed by a digit (reserved for APK versions)');
+  }
   if ('apkmirror_path' in app && !RE_OWNER_REPO.test(app.apkmirror_path)) {
     err(errors, path + '.apkmirror_path', 'expected publisher/package');
   }
