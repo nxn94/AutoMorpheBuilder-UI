@@ -45,6 +45,16 @@ test('managed bundles reject duplicates and named extras', () => {
   ]) assert.equal(validateConfig(config(app)).valid, false);
 });
 
+test('parallel variants can share one source package with distinct build keys', () => {
+  const cfg = config();
+  cfg.patch_repos = Object.fromEntries(['stable', 'dev'].map(channel => [`org.Example.app.${channel}`, {
+    name: `app-${channel}`, repo: 'owner/patches', branch: channel === 'stable' ? 'main' : 'dev', source_package: 'org.Example.app',
+  }]));
+  assert.deepEqual(validateConfig(cfg).errors, []);
+  cfg.patch_repos['org.Example.app.dev'].source_package = 'not/a/package';
+  assert.ok(validateConfig(cfg).errors.some(({ path }) => path.endsWith('.source_package')));
+});
+
 test('opt-ins require a boolean', () => {
   assert.equal(validateConfig({ ...config(), honor_patch_opt_ins: 'false' }).valid, false);
 });
