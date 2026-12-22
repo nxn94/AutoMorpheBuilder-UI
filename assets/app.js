@@ -310,6 +310,7 @@ const configSchema = {
               additionalProperties: { oneOf: [{ type: 'string' }, { type: 'boolean' }, { type: 'number' }] },
             },
           },
+          apk_version_mode:   { type: 'string', title: 'Target APK version', enum: ['recommended', 'experimental'], options: { enum_titles: ['Recommended', 'Experimental'] }, description: 'Optional. Defaults to Recommended. Experimental requires a shared upstream-marked APK version; independent of the patch channel.' },
           pin_version:        { type: 'string', pattern: '^\\d+(\\.\\d+)+$',          description: 'Optional. Pin a specific APK version (e.g. "20.44.38").' },
           pin_patch_tag:      { type: 'string', pattern: '^v?\\d+(\\.\\d+)+([-.+][\\w.-]+)?$', description: 'Optional. Pin a patch tag (e.g. "v1.18.3").' },
           display_name:       { type: 'string', minLength: 1,                       description: 'Optional human-readable name for README/Obtainium.' },

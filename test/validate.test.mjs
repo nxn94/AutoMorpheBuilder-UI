@@ -55,6 +55,15 @@ test('parallel variants can share one source package with distinct build keys', 
   assert.ok(validateConfig(cfg).errors.some(({ path }) => path.endsWith('.source_package')));
 });
 
+test('APK version mode is independent of branch and rejects unsupported values', () => {
+  assert.equal(validateConfig(config({ branch: 'main', apk_version_mode: 'experimental' })).valid, true);
+  assert.equal(validateConfig(config({ branch: 'dev', apk_version_mode: 'recommended' })).valid, true);
+  for (const app of [{ apk_version_mode: 'beta' }, { apk_version_mode: null },
+    { apk_version_mode: 'experimental', extra_patches: { 'owner/repo': ['A'] } }]) {
+    assert.ok(validateConfig(config(app)).errors.some(e => e.path.endsWith('.apk_version_mode')));
+  }
+});
+
 test('opt-ins require a boolean', () => {
   assert.equal(validateConfig({ ...config(), honor_patch_opt_ins: 'false' }).valid, false);
 });
