@@ -71,6 +71,12 @@ export function validateApp(app, path, errors) {
   if ('source_package' in app && (typeof app.source_package !== 'string' || !RE_PKG_ID.test(app.source_package))) {
     err(errors, path + '.source_package', 'expected a valid original Android package ID');
   }
+  if ('apk_version_mode' in app && !['recommended', 'experimental'].includes(app.apk_version_mode)) {
+    err(errors, `${path}.apk_version_mode`, 'must be recommended or experimental');
+  }
+  if (app.apk_version_mode === 'experimental' && 'extra_patches' in app) {
+    err(errors, `${path}.apk_version_mode`, 'experimental targets require additional_patch_repos instead of extra_patches');
+  }
   if ('source_package' in app && /-v[0-9]/.test(app.name)) {
     err(errors, path + '.name', 'cannot contain -v followed by a digit (reserved for APK versions)');
   }

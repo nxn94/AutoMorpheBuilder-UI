@@ -11,6 +11,15 @@ then downloads the changed files for you to commit back to your fork.
 
 Hosted at <https://nxn94.github.io/AutoMorpheBuilder-UI/> via GitHub Pages.
 
+## Choose the target APK version
+
+In **Config**, set an app's **Target APK version** to **Experimental** to use an
+upstream-marked experimental version supported by every enabled patch. Leave it
+unset or choose **Recommended** to keep the default behavior. This is separate
+from the stable/dev patch-release channel and can differ between app variants.
+If no shared experimental version exists, the builder skips the app rather
+than falling back. See the [builder configuration reference](https://github.com/nxn94/AutoMorpheBuilder/blob/dev/docs/configuration.md#apk_version_mode-optional).
+
 ## Configure multiple patch repositories
 
 In the **Config** editor, keep the app's primary repo and branch and add sources
